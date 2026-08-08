@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Firma Paneli</title>
+</head>
+
+<body>
+
+<h1>Firma Paneli</h1>
+
+<h2>Staj İlanı Ekle</h2>
+
+<form id="internshipForm">
+
+    <input
+            type="text"
+            id="title"
+            placeholder="İlan Başlığı"
+            required
+    ><br><br>
+
+    <input
+            type="text"
+            id="companyName"
+            placeholder="Firma Adı"
+            required
+    ><br><br>
+
+    <textarea
+            id="description"
+            placeholder="İlan Açıklaması"
+            rows="5"
+            cols="40"
+            required
+    ></textarea><br><br>
+
+    <input
+            type="text"
+            id="city"
+            placeholder="Şehir"
+            required
+    ><br><br>
+
+    <button type="submit">
+        İlan Ekle
+    </button>
+
+</form>
+
+<p id="sonuc"></p>
+
+<hr>
+
+<h2>Eklenen İlanlar</h2>
+
+<hr>
+
+<h2>Gelen Başvurular</h2>
+
+<table border="1">
+
+    <thead>
+
+    <tr>
+
+        <th>Başvuru ID</th>
+        <th>Öğrenci ID</th>
+        <th>İlan ID</th>
+        <th>Durum</th>
+        <th>İşlem</th>
+
+    </tr>
+
+    </thead>
+
+    <tbody id="applicationTable">
+
+    </tbody>
+
+</table>
+
+<table border="1">
+
+    <thead>
+
+    <tr>
+
+        <th>ID</th>
+        <th>Başlık</th>
+        <th>Firma</th>
+        <th>Açıklama</th>
+        <th>Şehir</th>
+        <th>İşlem</th>
+
+    </tr>
+
+    </thead>
+
+    <tbody id="internshipTable">
+
+    </tbody>
+
+</table>
+
+<script>
+    let editingInternshipId = null;
+
+    async function loadInternships(){
+
+    const response = await fetch("/internships");
+    const internships = await response.json();
+
+    const table = document.getElementById("internshipTable");
+    table.innerHTML = "";
+
+    internships.forEach(internship => {
+
+        table.innerHTML += `
+        <tr>
+
+            <td>${internship.id}</td>
+            <td>${internship.title}</td>
+            <td>${internship.companyName}</td>
+            <td>${internship.description}</td>
+            <td>${internship.city}</td>
+
+            <td>
+
+                <button onclick="editInternship(${internship.id})">
+                    Düzenle
+                </button>
+
+                <button onclick="deleteInternship(${internship.id})">
+                    Sil
+                </button>
+
+            </td>
+
+        </tr>
+        `;
+
+    });
+
+}
+
+async function loadApplications(){
+
+    const response = await fetch("/applications");
+
+    const applications = await response.json();
+
+    const table = document.getElementById("applicationTable");
+
+    table.innerHTML = "";
+
+    applications.forEach(application => {
+
+        table.innerHTML += `
+        <tr>
+
+            <td>${application.id}</td>
+
+            <td>${application.studentId}</td>
+
+            <td>${application.internshipId}</td>
+
+            <td>${application.status}</td>
+
+            <td>
+
+                <button onclick="approveApplication(${application.id})">
+                    Kabul Et
+                </button>
+
+                <button onclick="rejectApplication(${application.id})">
+                    Reddet
+                </button>
+
+            </td>
+
+        </tr>
+        `;
+
+    });
+
+}
+
+async function approveApplication(id){
+
+    const response = await fetch("/applications/" + id + "/approve",{
+
+        method:"PUT"
+
+    });
+
+    if(response.ok){
+
+        loadApplications();
+
+    }else{
+
+        alert("Başvuru kabul edilemedi.");
+
+    }
+
+}
+
+async function rejectApplication(id){
+
+    const response = await fetch("/applications/" + id + "/reject",{
+
+        method:"PUT"
+
+    });
+
+    if(response.ok){
+
+        loadApplications();
+
+    }else{
+
+        alert("Başvuru reddedilemedi.");
+
+    }
+
+}
+
+document.getElementById("internshipForm").addEventListener("submit", async function(e){
+
+    e.preventDefault();
+
+    const internship={
+
+        title:document.getElementById("title").value,
+        companyName:document.getElementById("companyName").value,
+        description:document.getElementById("description").value,
+        city:document.getElementById("city").value
+
+    };
+
+    let response;
+
+    if(editingInternshipId == null){
+
+        response = await fetch("/internships",{
+
+            method:"POST",
+
+            headers:{
+                "Content-Type":"application/json"
+            },
+
+            body:JSON.stringify(internship)
+
+        });
+
+    }else{
+
+        response = await fetch("/internships/" + editingInternshipId,{
+
+            method:"PUT",
+
+            headers:{
+                "Content-Type":"application/json"
+            },
+
+            body:JSON.stringify(internship)
+
+        });
+
+        editingInternshipId = null;
+
+    }
+
+    if(response.ok){
+
+        document.getElementById("sonuc").innerHTML="İşlem başarılı.";
+
+        document.getElementById("internshipForm").reset();
+
+        loadInternships();
+
+    }
+
+});
+
+async function deleteInternship(id){
+
+    const response = await fetch("/internships/" + id,{
+
+        method:"DELETE"
+
+    });
+
+    if(response.ok){
+
+        loadInternships();
+
+    }
+
+}
+
+async function editInternship(id){
+
+    const response = await fetch("/internships");
+
+    const internships = await response.json();
+
+    const internship = internships.find(i => i.id === id);
+
+    editingInternshipId = id;
+
+    document.getElementById("title").value = internship.title;
+    document.getElementById("companyName").value = internship.companyName;
+    document.getElementById("description").value = internship.description;
+    document.getElementById("city").value = internship.city;
+
+}
+
+console.log("loadApplications çalıştı");
+
+loadInternships();
+loadApplications();
+
+</script>
+
+</body>
+</html>

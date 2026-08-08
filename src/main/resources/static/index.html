@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>InternTrack Giriş</title>
+</head>
+<body>
+
+<h1>InternTrack</h1>
+
+<h2>Giriş Yap</h2>
+
+<form id="loginForm">
+
+    <input type="email" id="email" placeholder="E-posta" required><br><br>
+
+    <input type="password" id="password" placeholder="Şifre" required><br><br>
+
+    <button type="submit">Giriş Yap</button>
+
+</form>
+
+<p id="sonuc"></p>
+
+<script>
+
+    document.getElementById("loginForm").addEventListener("submit", async function(e){
+
+        e.preventDefault();
+
+        const loginData = {
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        };
+
+        const response = await fetch("/users/login",{
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify(loginData)
+        });
+
+        if(response.ok){
+
+            const user = await response.json();
+
+            console.log(user);
+
+            localStorage.setItem("user", JSON.stringify(user));
+
+
+            console.log("Yönlendirme başlıyor...");
+            console.log("Yönlendirme başlıyor...");
+
+            if(user.role === "ADMIN"){
+
+                window.location.href = "/admin.html";
+
+            }else if(user.role === "COMPANY"){
+
+                window.location.href = "/company.html";
+
+            }else if(user.role === "STUDENT"){
+
+                window.location.href = "/student.html";
+
+            }
+
+        }else{
+
+            document.getElementById("sonuc").innerHTML =
+                "E-posta veya şifre yanlış.";
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Öğrenci Paneli</title>
+</head>
+
+<body>
+
+<h1>Öğrenci Paneli</h1>
+
+<h2>Staj İlanları</h2>
+
+<table border="1">
+
+    <thead>
+
+    <tr>
+
+        <th>ID</th>
+        <th>Başlık</th>
+        <th>Firma</th>
+        <th>Açıklama</th>
+        <th>Şehir</th>
+        <th>İşlem</th>
+
+    </tr>
+
+    </thead>
+
+    <tbody id="internshipTable">
+
+    </tbody>
+
+</table>
+
+<script>
+
+    async function loadInternships(){
+
+        const response = await fetch("/internships");
+
+        const internships = await response.json();
+
+        const table = document.getElementById("internshipTable");
+
+        table.innerHTML = "";
+
+        internships.forEach(internship=>{
+
+            table.innerHTML += `
+                <tr>
+
+                    <td>${internship.id}</td>
+
+                    <td>${internship.title}</td>
+
+                    <td>${internship.companyName}</td>
+
+                    <td>${internship.description}</td>
+
+                    <td>${internship.city}</td>
+
+                    <td>
+
+                        <button onclick="applyInternship(${internship.id})">
+
+                            Başvur
+
+                        </button>
+
+                    </td>
+
+                </tr>
+            `;
+
+        });
+
+    }
+
+    async function applyInternship(id){
+
+    // Giriş yapan kullanıcıyı al
+    const user = JSON.parse(localStorage.getItem("user"));
+
+    // Başvuru nesnesi oluştur
+    const application = {
+
+        studentId: user.id,
+        internshipId: id
+
+    };
+
+    // Veritabanına gönder
+    const response = await fetch("/applications", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(application)
+
+    });
+
+    if(response.ok){
+
+        alert("Başvurunuz başarıyla gönderildi.");
+
+    }else{
+
+        alert("Başvuru sırasında hata oluştu.");
+
+    }
+
+}
+
+    loadInternships();
+
+</script>
+
+</body>
+</html>

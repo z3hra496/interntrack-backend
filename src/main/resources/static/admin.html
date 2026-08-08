@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternTrack - Admin Paneli</title>
+</head>
+<body>
+
+<h1>InternTrack</h1>
+
+<h2>Kullanıcı Yönetimi</h2>
+<button onclick="logout()">
+    Çıkış Yap
+</button>
+<br><br>
+
+<form id="userForm">
+
+    <input type="text" id="name" placeholder="Ad" required><br><br>
+
+    <input type="text" id="surname" placeholder="Soyad" required><br><br>
+
+    <input type="email" id="email" placeholder="E-posta" required><br><br>
+
+    <input type="password" id="password" placeholder="Şifre" required><br><br>
+
+    <input type="text" id="role" placeholder="Rol" required><br><br>
+
+    <button type="submit" id="saveButton">Kaydet</button>
+
+</form>
+
+<p id="sonuc"></p>
+
+<hr>
+
+<h2>Kullanıcı Listesi</h2>
+
+<table border="1" id="userTable">
+
+    <thead>
+
+    <tr>
+
+        <th>ID</th>
+        <th>Ad</th>
+        <th>Soyad</th>
+        <th>E-posta</th>
+        <th>Rol</th>
+        <th>İşlem</th>
+
+    </tr>
+
+    </thead>
+
+    <tbody></tbody>
+
+</table>
+
+<script>
+
+    const loggedUser = JSON.parse(localStorage.getItem("user"));
+    if(loggedUser == null){
+        alert("Önce giriş yapmalısınız.");
+        window.location.href="index.html";
+    }
+
+    let editingUserId = null;
+
+    async function loadUsers(){
+
+        const response = await fetch("/users");
+
+        const users = await response.json();
+
+        const tbody = document.querySelector("#userTable tbody");
+
+        tbody.innerHTML = "";
+
+        users.forEach(user => {
+
+            tbody.innerHTML += `
+
+            <tr>
+
+                <td>${user.id}</td>
+                <td>${user.name}</td>
+                <td>${user.surname}</td>
+                <td>${user.email}</td>
+                <td>${user.role}</td>
+
+                <td>
+
+                    <button onclick="editUser(${user.id})">
+                        Düzenle
+                    </button>
+
+                    <button onclick="deleteUser(${user.id})">
+                        Sil
+                    </button>
+
+                </td>
+
+            </tr>
+
+            `;
+
+        });
+
+    }
+
+    document.getElementById("userForm").addEventListener("submit", async function(e){
+
+        e.preventDefault();
+
+        const user = {
+
+            name: document.getElementById("name").value,
+            surname: document.getElementById("surname").value,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value,
+            role: document.getElementById("role").value
+
+        };
+
+        let response;
+
+        if(editingUserId == null){
+
+            response = await fetch("/users",{
+
+                method:"POST",
+
+                headers:{
+                    "Content-Type":"application/json"
+                },
+
+                body:JSON.stringify(user)
+
+            });
+
+        }else{
+
+            response = await fetch("/users/" + editingUserId,{
+
+                method:"PUT",
+
+                headers:{
+                    "Content-Type":"application/json"
+                },
+
+                body:JSON.stringify(user)
+
+            });
+
+            editingUserId = null;
+
+        }
+
+        if(response.ok){
+
+            document.getElementById("sonuc").innerHTML =
+                    "İşlem başarılı.";
+
+            document.getElementById("userForm").reset();
+
+            loadUsers();
+
+        }else{
+
+            document.getElementById("sonuc").innerHTML =
+                    "İşlem başarısız.";
+
+        }
+
+    });
+
+    async function deleteUser(id){
+
+        const response = await fetch("/users/" + id,{
+
+            method:"DELETE"
+
+        });
+
+        if(response.ok){
+
+            loadUsers();
+
+        }else{
+
+            alert("Silme işlemi başarısız!");
+
+        }
+
+    }
+
+    async function editUser(id){
+
+        const response = await fetch("/users");
+
+        const users = await response.json();
+
+        const user = users.find(u => u.id === id);
+
+        editingUserId = id;
+
+        document.getElementById("name").value = user.name;
+        document.getElementById("surname").value = user.surname;
+        document.getElementById("email").value = user.email;
+        document.getElementById("password").value = user.password;
+        document.getElementById("role").value = user.role;
+
+    }
+
+    loadUsers();
+
+    function logout(){
+
+        localStorage.removeItem("user");
+
+        window.location.href = "index.html";
+    }
+
+</script>
+
+</body>
+</html>
